@@ -9,10 +9,10 @@ pub fn pathparse(input: Vec<String>) -> Vec<String> {
         let path = Path::new(&arg);
 
         if path.is_file() {
-            if let Some(extension) = path.extension() {
-                if extension == "ncm" {
-                    undumpfile.push(arg);
-                }
+            if let Some(extension) = path.extension()
+                && extension == "ncm"
+            {
+                undumpfile.push(arg);
             }
         } else if path.is_dir() {
             for entry in WalkDir::new(path).min_depth(1) {

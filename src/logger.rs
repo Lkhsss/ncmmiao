@@ -12,7 +12,7 @@ impl Log for MultiProgressLogger {
     fn enabled(&self, metadata: &Metadata) -> bool {
         log::max_level()
             .to_level()
-            .map_or(false, |max| metadata.level() <= max)
+            .is_some_and(|max| metadata.level() <= max)
     }
 
     fn log(&self, record: &Record) {

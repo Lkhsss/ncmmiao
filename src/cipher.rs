@@ -12,13 +12,13 @@ pub const NEW_KEY_META: [u8; 16] = [
 ];
 
 fn convert_to_arrays(input: &[u8]) -> Result<Vec<Array<u8, U16>>, AppError> {
-    if input.len() % 16 != 0 {
+    if !input.len().is_multiple_of(16) {
         return Err(AppError::FileDataError);
     }
-    Ok(input
+    input
         .chunks(16)
         .map(|chunk| <Array<u8, U16>>::try_from(chunk).map_err(|_| AppError::FileDataError))
-        .collect::<Result<Vec<_>, _>>()?)
+        .collect::<Result<Vec<_>, _>>()
 }
 
 pub fn aes128_to_slice<T: AsRef<[u8]>>(key: &T, blocks: &[u8]) -> Result<Vec<u8>, AppError> {
