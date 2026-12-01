@@ -29,9 +29,9 @@ pub mod io;
 pub mod model;
 pub mod ncmdump;
 pub mod pathparse;
+mod test;
 pub mod threadpool;
 pub mod time;
-mod test;
 
 pub use apperror::AppError;
 pub use model::{Ncmfile, Signal};

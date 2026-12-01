@@ -17,7 +17,6 @@ mod clap;
 mod logger;
 mod opendir;
 
-
 fn main() -> Result<(), AppError> {
     // 初始化日志系统
     match logger::init_logger() {
