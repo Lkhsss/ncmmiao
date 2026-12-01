@@ -4,11 +4,11 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   check:
     runs-on: ubuntu-latest
-    container:
-      image: ${{ vars.REGISTRY }}/lkhsss/rust:1-alpine
-      credentials:
-        username: ${{ secrets.MIRROR_REGISTRY_USERNAME }}
-        password: ${{ secrets.MIRROR_REGISTRY_PASSWORD }}
+    # container:
+    #   image: ${{ vars.REGISTRY }}/lkhsss/rust:1-alpine
+    #   credentials:
+    #     username: ${{ secrets.MIRROR_REGISTRY_USERNAME }}
+    #     password: ${{ secrets.MIRROR_REGISTRY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
 
@@ -34,10 +34,10 @@ jobs:
           git-fetch-with-cli = true
           EOF
 
-      # - name: 安装Rust工具链
-      #   uses: dtolnay/rust-toolchain@stable
-      #   with:
-      #     components: clippy, rustfmt
+      - name: 安装Rust工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
 
       - name: 安装Rust缓存
         uses: Swatinem/rust-cache@v2
