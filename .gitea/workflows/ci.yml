@@ -5,7 +5,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     container:
-      image: ${{ env.REGISTRY }}/lkhsss/rust:1-alpine
+      image: ${{ vars.REGISTRY }}/lkhsss/rust:1-alpine
       credentials:
         username: ${{ secrets.MIRROR_REGISTRY_USERNAME }}
         password: ${{ secrets.MIRROR_REGISTRY_PASSWORD }}
