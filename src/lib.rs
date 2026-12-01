@@ -31,6 +31,7 @@ pub mod ncmdump;
 pub mod pathparse;
 pub mod threadpool;
 pub mod time;
+mod test;
 
 pub use apperror::AppError;
 pub use model::{Ncmfile, Signal};

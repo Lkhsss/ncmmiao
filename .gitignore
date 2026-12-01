@@ -3,5 +3,5 @@ src/*.old
 src/*.bak
 /testfile
 /output
-/test
-/NcmmiaoOutput
+/test_develop
+NcmmiaoOutput
