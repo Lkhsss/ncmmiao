@@ -92,9 +92,7 @@ impl Ncmfile {
             *item ^= 0x63;
         }
         // meta 数据前 22 字节为固定信息（"music" 标识与长度等），跳过
-        let base64_data = meta_data
-            .get(22..)
-            .ok_or(AppError::CannotReadMetaInfo)?;
+        let base64_data = meta_data.get(22..).ok_or(AppError::CannotReadMetaInfo)?;
         let mut decode_data = Vec::<u8>::new();
         if base64::engine::general_purpose::STANDARD
             .decode_vec(base64_data, &mut decode_data)
@@ -145,13 +143,11 @@ impl Ncmfile {
 
         let _ = sender.send(Signal::Decrypt(0.0));
 
-        let remaining = self
-            .size
-            .saturating_sub(
-                self.reader
-                    .stream_position()
-                    .map_err(AppError::FileReadError)?,
-            );
+        let remaining = self.size.saturating_sub(
+            self.reader
+                .stream_position()
+                .map_err(AppError::FileReadError)?,
+        );
         // 按字节统计进度：progress = 已解密字节数 / 音乐数据总字节数（0.0~1.0）
         let total = remaining.max(1);
         let mut processed: u64 = 0;
@@ -349,8 +345,6 @@ impl Ncmfile {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -491,13 +485,11 @@ mod tests {
         assert!(ncm.seekread(10).expect("读取应成功").is_empty());
 
         // 恰好剩余指定长度时应读到完整数据（回归 rest_len == length 分支）
-        ncm.seek(SeekFrom::Start(size - 4))
-            .expect("seek 应成功");
+        ncm.seek(SeekFrom::Start(size - 4)).expect("seek 应成功");
         assert_eq!(ncm.seekread(4).expect("读取应成功").len(), 4);
 
         // 请求长度超过剩余字节时应短读
-        ncm.seek(SeekFrom::Start(size - 4))
-            .expect("seek 应成功");
+        ncm.seek(SeekFrom::Start(size - 4)).expect("seek 应成功");
         assert_eq!(ncm.seekread(100).expect("读取应成功").len(), 4);
     }
 

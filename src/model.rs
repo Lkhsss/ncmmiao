@@ -10,7 +10,6 @@ pub struct Ncmfile {
     pub size: u64,
 }
 
-
 pub enum Signal {
     Start,
     GetMetaInfo,

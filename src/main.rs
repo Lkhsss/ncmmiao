@@ -157,13 +157,14 @@ fn main() -> Result<(), AppError> {
         let filepath = filepath.clone();
         // 多线程
         pool.execute(move || match Ncmfile::new(filepath.as_str()) {
-            Ok(mut n) => match n.dump_to_file(Path::new(&output), Some(file_tx.clone()), forcesave, cancel)
-            {
-                Ok(_) => {}
-                Err(e) => {
-                    let _ = file_tx.send(Signal::Err(e));
+            Ok(mut n) => {
+                match n.dump_to_file(Path::new(&output), Some(file_tx.clone()), forcesave, cancel) {
+                    Ok(_) => {}
+                    Err(e) => {
+                        let _ = file_tx.send(Signal::Err(e));
+                    }
                 }
-            },
+            }
             Err(e) => {
                 let _ = file_tx.send(Signal::Err(e));
             }

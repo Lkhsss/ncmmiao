@@ -30,5 +30,5 @@ pub enum AppError {
     #[error("任务已取消")]
     Cancelled,
     #[error("数字转换失败")]
-    NumParseError
+    NumParseError,
 }

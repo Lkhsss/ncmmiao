@@ -1,0 +1,52 @@
+name: Rust CI
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Rust镜像配置
+        run: |
+          echo "RUSTUP_DIST_SERVER=https://rsproxy.cn" >> $GITHUB_ENV
+          echo "RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup" >> $GITHUB_ENV
+
+      - name: Cargo镜像配置
+        run: |
+          mkdir -p ~/.cargo
+          cat > ~/.cargo/config.toml <<'EOF'
+          [source.crates-io]
+          replace-with = 'rsproxy-sparse'
+
+          [source.rsproxy-sparse]
+          registry = "sparse+https://rsproxy.cn/index/"
+
+          [registries.rsproxy]
+          index = "https://rsproxy.cn/crates.io-index"
+
+          [net]
+          git-fetch-with-cli = true
+          EOF
+
+      - name: 安装Rust工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: 安装Rust缓存
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ runner.os }}-cargo
+
+      - name: Rust格式检查
+        run: cargo fmt --all -- --check
+
+      - name: 编译检查
+        run: cargo check --all-targets --all-features
+
+      - name: Clippy 检查
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: 单元测试
+        run: cargo test --all-features
