@@ -28,7 +28,13 @@ fn parse_streaminfo(payload: &[u8]) {
     let min_frame = (payload[4] as u32) << 16 | (payload[5] as u32) << 8 | payload[6] as u32;
     let max_frame = (payload[7] as u32) << 16 | (payload[8] as u32) << 8 | payload[9] as u32;
     let packed = u64::from_be_bytes([
-        payload[10], payload[11], payload[12], payload[13], payload[14], payload[15], payload[16],
+        payload[10],
+        payload[11],
+        payload[12],
+        payload[13],
+        payload[14],
+        payload[15],
+        payload[16],
         payload[17],
     ]);
     let sample_rate = (packed >> 44) & 0xFFFFF;
@@ -44,14 +50,17 @@ fn parse_streaminfo(payload: &[u8]) {
 
 fn inspect_flac(data: &[u8]) {
     if data.len() < 4 || &data[..4] != b"fLaC" {
-        println!(
-            "  [不是 FLAC] 开头 16 字节: {}",
-            hex(data, 16)
-        );
+        println!("  [不是 FLAC] 开头 16 字节: {}", hex(data, 16));
         let ascii: String = data
             .iter()
             .take(64)
-            .map(|&b| if (32..=126).contains(&b) { b as char } else { '.' })
+            .map(|&b| {
+                if (32..=126).contains(&b) {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
             .collect();
         println!("  ASCII: {}", ascii);
         return;
@@ -66,9 +75,8 @@ fn inspect_flac(data: &[u8]) {
         let header = data[pos];
         let last = header & 0x80 != 0;
         let block_type = header & 0x7F;
-        let len = (data[pos + 1] as usize) << 16
-            | (data[pos + 2] as usize) << 8
-            | data[pos + 3] as usize;
+        let len =
+            (data[pos + 1] as usize) << 16 | (data[pos + 2] as usize) << 8 | data[pos + 3] as usize;
         println!(
             "  metadata block type={} len={} last={} pos={}",
             block_type, len, last, pos
@@ -76,7 +84,11 @@ fn inspect_flac(data: &[u8]) {
         let payload_start = pos + 4;
         let payload_end = payload_start + len;
         if payload_end > data.len() {
-            println!("  block 数据越界! payload_end={} file_len={}", payload_end, data.len());
+            println!(
+                "  block 数据越界! payload_end={} file_len={}",
+                payload_end,
+                data.len()
+            );
             return;
         }
         if block_type == 0 {
