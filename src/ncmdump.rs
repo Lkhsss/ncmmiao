@@ -3,6 +3,7 @@ use crate::cipher::{self, NEW_KEY_CORE, NEW_KEY_META};
 use crate::{Ncmfile, Signal};
 use base64::{self, Engine};
 use crossbeam_channel::SendError;
+use id3::TagLike;
 use log::{debug, info, trace, warn};
 use metaflac::Tag as FlacTag;
 use metaflac::block::PictureType;
@@ -166,9 +167,9 @@ impl Ncmfile {
                 break;
             }
 
-            for (idx, byte) in chunk[..n].iter_mut().enumerate() {
-                *byte ^= decrypt_table[(idx + 1) & 0xFF];
-            }
+            // 按整体偏移解密：BufReader 在内部缓冲不足以填满 chunk 时会返回短读
+            // （例如读完封面后缓冲区还剩零头），必须保证扰动表索引与分块方式无关
+            cipher::decrypt_in_place(&decrypt_table, &mut chunk[..n], processed);
             music_data.extend_from_slice(&chunk[..n]);
             processed += n as u64;
 
@@ -296,9 +297,10 @@ impl Ncmfile {
         // 根据格式分别嵌入封面
         match extension {
             "flac" => {
-                let mut cursor = Cursor::new(&music_data[..]);
+                // 读取原标签后，剩余切片从首个音频帧开始，避免重复写入 FLAC 文件头。
+                let mut audio_frames = &music_data[..];
                 let mut tag =
-                    FlacTag::read_from(&mut cursor).map_err(|_| AppError::CoverCannotSave)?;
+                    FlacTag::read_from(&mut audio_frames).map_err(|_| AppError::CoverCannotSave)?;
                 tag.add_picture(
                     "image/jpeg".to_string(),
                     PictureType::CoverFront,
@@ -307,7 +309,39 @@ impl Ncmfile {
                 let mut file = File::create(&path).map_err(|_| AppError::FileWriteError)?;
                 tag.write_to(&mut file)
                     .map_err(|_| AppError::CoverCannotSave)?;
-                file.write_all(&music_data)
+                file.write_all(audio_frames)
+                    .map_err(|_| AppError::FileWriteError)?;
+            }
+            "mp3" => {
+                // 定位原始音频数据的起点：若数据开头已有 ID3v2 标签则跳过，
+                // 避免重复写入标签导致文件被破坏
+                let mut audio_cursor = Cursor::new(&music_data[..]);
+                let audio_start = if id3::Tag::skip(&mut audio_cursor).unwrap_or(false) {
+                    audio_cursor.position() as usize
+                } else {
+                    0
+                };
+
+                // 尝试读取已有标签；如果文件原本没有标签，则新建一个
+                let mut tag = match id3::Tag::read_from2(Cursor::new(&music_data[..])) {
+                    Ok(tag) => tag,
+                    Err(_) => id3::Tag::new(), // 没有标签或读取失败时，创建空标签
+                };
+                // 构造封面帧（Picture）
+                let picture = id3::frame::Picture {
+                    mime_type: "image/jpeg".to_string(),
+                    picture_type: id3::frame::PictureType::CoverFront,
+                    description: String::new(),
+                    data: cover_data,
+                };
+                // 将封面帧加入标签
+                tag.add_frame(picture);
+
+                // 先写标签，再追加原始音频数据
+                let mut file = File::create(&path).map_err(|_| AppError::FileWriteError)?;
+                tag.write_to(&mut file, id3::Version::Id3v24)
+                    .map_err(|_| AppError::CoverCannotSave)?;
+                file.write_all(&music_data[audio_start..])
                     .map_err(|_| AppError::FileWriteError)?;
             }
             // "mp4" | "m4a" | "m4b" | "m4r" | "m4v" => {

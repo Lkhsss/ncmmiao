@@ -73,6 +73,19 @@ pub fn parse_key(key: &mut [u8]) {
     }
 }
 
+/// 用扰动表对 `data` 原位解密。
+///
+/// `offset` 是该段数据在整段音乐流中的起始字节偏移。扰动表索引由
+/// `(offset + i + 1) & 0xFF` 决定，因此与调用方如何分块读取无关；
+/// 若每个数据块都从 0 重新计数，一旦块长不是 256 的整数倍，
+/// 后续所有数据的索引都会错位，解密结果将变成噪声。
+pub fn decrypt_in_place(table: &[u8; 256], data: &mut [u8], offset: u64) {
+    for (idx, byte) in data.iter_mut().enumerate() {
+        let table_index = (offset + idx as u64 + 1) & 0xFF;
+        *byte ^= table[table_index as usize];
+    }
+}
+
 /// 去除 PKCS#7 填充；数据为空或填充字节非法时原样返回，避免越界 panic
 pub fn unpad(data: &[u8]) -> Vec<u8> {
     match data.last() {
@@ -110,5 +123,29 @@ mod tests {
             aes128_to_slice(&NEW_KEY_CORE, &[0u8; 15]),
             Err(AppError::FileDataError)
         ));
+    }
+
+    #[test]
+    fn decrypt_in_place_matches_whole_buffer_regardless_of_chunking() {
+        let table = build_decrypt_table(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77]);
+        let source: Vec<u8> = (0..4096u32).map(|i| (i * 7 % 251) as u8).collect();
+
+        // 基准：一次性解密整段音乐流
+        let mut whole = source.clone();
+        decrypt_in_place(&table, &mut whole, 0);
+
+        // 模拟 BufReader 返回的非 256 整数倍短读（例如读完封面后缓冲区剩余的零头）
+        let mut chunked = source.clone();
+        let mut offset = 0u64;
+        let mut pos = 0usize;
+        for len in [13usize, 1, 255, 4096, 7, 1023] {
+            let end = (pos + len).min(chunked.len());
+            decrypt_in_place(&table, &mut chunked[pos..end], offset);
+            offset += (end - pos) as u64;
+            pos = end;
+        }
+        decrypt_in_place(&table, &mut chunked[pos..], offset);
+
+        assert_eq!(whole, chunked, "解密结果不应依赖分块大小");
     }
 }
